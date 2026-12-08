@@ -45,11 +45,19 @@ func main() {
 
 	// Grab top 3 results and multiply them for end result
 	top := counts[:min(3, len(counts))]
-	result := 1
+	taskOneResult := 1
 
 	for _, number := range top {
-		result *= number
+		taskOneResult *= number
 	}
 
-	fmt.Println(result)
+	// Grab bottom 3 results and multiply them for end result
+	bottom := counts[max(0, len(counts)-3):]
+	taskTwoResult := 1
+
+	for _, number := range bottom {
+		taskTwoResult *= number
+	}
+
+	fmt.Println(taskOneResult, taskTwoResult)
 }
