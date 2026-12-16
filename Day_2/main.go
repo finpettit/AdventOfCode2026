@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"log"
 	"os"
@@ -22,16 +23,27 @@ func calculateDistance(start, end rune) int {
 	return distance
 }
 
-func main() {
-	data, err := os.ReadFile("data")
-	if err != nil {
-		log.Fatal(err)
+func sortPoints(data []byte) []rune {
+	points := []rune(string(data))
+	start := slices.Index(waypoints[:], 'r')
+	totalPoints := len(waypoints)
+
+	key := func(point rune) int {
+		return (start - slices.Index(waypoints[:], point) + totalPoints) % totalPoints
 	}
 
+	slices.SortStableFunc(points, func(a, b rune) int {
+		return cmp.Compare(key(a), key(b))
+	})
+
+	return points
+}
+
+func total(points []rune) int {
 	prev := 'r'
 	total := 0
 
-	for _, point := range string(data) {
+	for _, point := range points {
 		if unicode.IsSpace(point) {
 			continue
 		}
@@ -40,5 +52,15 @@ func main() {
 		prev = point
 	}
 
-	fmt.Println(total)
+	return total
+}
+
+func main() {
+	data, err := os.ReadFile("data")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println(total([]rune(string(data)))) // Task One
+	fmt.Println(total(sortPoints(data)))     // Task Two
 }
