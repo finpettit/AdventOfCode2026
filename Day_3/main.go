@@ -9,6 +9,11 @@ import (
 
 const marker = '#'
 
+type Point struct {
+	Row    int
+	Column int
+}
+
 func getGridFromFile(fileName string) [][]byte {
 	data, err := os.ReadFile(fileName)
 	if err != nil {
@@ -25,36 +30,52 @@ func getGridFromFile(fileName string) [][]byte {
 	return grid
 }
 
-func calculateSquares(grid [][]byte) int {
-	fmt.Println(grid)
-	total := 0
-
+func getMarkerPoints(grid [][]byte) []Point {
+	var points []Point
 	for rowIndex, row := range grid {
-		for firstColumn := 0; firstColumn < len(row); firstColumn++ {
-			if row[firstColumn] != marker {
+		for columnIndex, symbol := range row {
+			if symbol == marker {
+				points = append(points, Point{Row: rowIndex, Column: columnIndex})
+			}
+		}
+	}
+	return points
+}
+
+func calculateSquares(grid [][]byte) int {
+	total := 0
+	points := getMarkerPoints(grid)
+
+	markers := make(map[Point]bool)
+	for _, point := range points {
+		markers[point] = true
+	}
+
+	for _, firstCorner := range points {
+		for _, secondCorner := range points {
+			if firstCorner == secondCorner {
 				continue
 			}
 
-			for secondColumn := firstColumn + 1; secondColumn < len(row); secondColumn++ {
-				if row[secondColumn] != marker {
-					continue
-				}
+			rowDistance := secondCorner.Row - firstCorner.Row
+			columnDistance := secondCorner.Column - firstCorner.Column
 
-				diff := secondColumn - firstColumn
-				matchingRow := rowIndex + diff
+			thirdCorner := Point{
+				Row:    secondCorner.Row + columnDistance,
+				Column: secondCorner.Column - rowDistance,
+			}
+			fourthCorner := Point{
+				Row:    firstCorner.Row + columnDistance,
+				Column: firstCorner.Column - rowDistance,
+			}
 
-				if matchingRow >= len(grid) || secondColumn >= len(grid[matchingRow]) {
-					continue
-				}
-
-				if grid[matchingRow][firstColumn] == marker && grid[matchingRow][secondColumn] == marker {
-					total++
-				}
+			if markers[thirdCorner] && markers[fourthCorner] {
+				total++
 			}
 		}
 	}
 
-	return total
+	return total / 4 // divide by 4, as each square is found once from each of its sides, stops duplication
 }
 
 func main() {
