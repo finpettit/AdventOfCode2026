@@ -55,5 +55,6 @@ func main() {
 		total += calculateInstructions(barcode)
 	}
 
-	fmt.Println(total)
+	fmt.Println(total)                                             // Task One
+	fmt.Println(calculateInstructions(strings.Join(barcodes, ""))) // Task Two
 }
