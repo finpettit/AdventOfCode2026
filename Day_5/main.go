@@ -9,6 +9,7 @@ import (
 )
 
 const maxPresses = 3
+const maxNumber = 9999 // the screen only fits four digits
 
 func getButtonsFromFile(fileName string) []string {
 	data, err := os.ReadFile(fileName)
@@ -78,13 +79,40 @@ func getReachableNumbers(buttons []string) map[int]bool {
 	return reached
 }
 
-func main() {
-	buttons := getButtonsFromFile("data")
-	total := 0
+func getAllNumbers(buttons []string) map[int]bool {
+	reached := map[int]bool{0: true}
+	remaining := []int{0}
 
-	for number := range getReachableNumbers(buttons) {
+	for len(remaining) > 0 {
+		value := remaining[0]
+		remaining = remaining[1:]
+
+		for _, button := range buttons {
+			result := pressButton(button, value)
+			if result > maxNumber || reached[result] {
+				continue
+			}
+
+			reached[result] = true
+			remaining = append(remaining, result)
+		}
+	}
+
+	return reached
+}
+
+func calculateTotal(numbers map[int]bool) int {
+	total := 0
+	for number := range numbers {
 		total += number
 	}
 
-	fmt.Println(total)
+	return total
+}
+
+func main() {
+	buttons := getButtonsFromFile("data")
+
+	fmt.Println(calculateTotal(getReachableNumbers(buttons))) // Task One
+	fmt.Println(calculateTotal(getAllNumbers(buttons)))       // Task Two
 }
