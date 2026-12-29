@@ -7,6 +7,19 @@ import (
 	"strings"
 )
 
+const targetLight = "2026"
+
+type Point struct {
+	X int
+	Y int
+}
+
+var knownPoints = map[string]Point{
+	"1": {X: 47, Y: 30},
+	"2": {X: 29, Y: 59},
+	"3": {X: 56, Y: 35},
+}
+
 func getLightsFromFile(fileName string) map[string][]string {
 	data, err := os.ReadFile(fileName)
 	if err != nil {
@@ -82,7 +95,53 @@ func findMiddle(lights map[string][]string) string {
 	return ""
 }
 
+func getPoints(lights map[string][]string, left, right string) map[string]Point {
+	leftDistances := getDistances(lights, left)
+	rightDistances := getDistances(lights, right)
+
+	// Moving right gets closer to the right corner, moving down gets further from both
+	points := make(map[string]Point)
+	for light := range lights {
+		points[light] = Point{
+			X: (leftDistances[light] - rightDistances[light]) / 2,
+			Y: (leftDistances[light] + rightDistances[light]) / 2,
+		}
+	}
+
+	// Move the whole grid so that light 1 is in the correct place
+	moveX := knownPoints["1"].X - points["1"].X
+	moveY := knownPoints["1"].Y - points["1"].Y
+	for light, point := range points {
+		points[light] = Point{X: point.X + moveX, Y: point.Y + moveY}
+	}
+
+	return points
+}
+
+func findTarget(lights map[string][]string) Point {
+	corners := getCorners(lights)
+
+	// Each pair of corners gives a different rotation or flip, only one will match
+	for _, left := range corners {
+		for _, right := range corners {
+			if left == right {
+				continue
+			}
+
+			points := getPoints(lights, left, right)
+			if points["2"] == knownPoints["2"] && points["3"] == knownPoints["3"] {
+				return points[targetLight]
+			}
+		}
+	}
+
+	return Point{}
+}
+
 func main() {
 	lights := getLightsFromFile("data")
-	fmt.Println(findMiddle(lights))
+	target := findTarget(lights)
+
+	fmt.Println(findMiddle(lights))           // Task One
+	fmt.Printf("%d,%d\n", target.X, target.Y) // Task Two
 }
