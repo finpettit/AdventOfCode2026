@@ -3,16 +3,24 @@ package main
 import (
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"strconv"
 	"strings"
 )
 
 const target = "SHOVEL"
+const barrel = "X"
+const maxPasses = 100000
 
 type Point struct {
 	X int
 	Y int
+}
+
+type Guess struct {
+	X float64
+	Y float64
 }
 
 func getInstructionsFromFile(fileName string) [][]string {
@@ -81,9 +89,66 @@ func findTarget(instructions [][]string) Point {
 	return Point{}
 }
 
+// Move the guesses in an instruction closer together, so that the instruction becomes true
+func adjustGuesses(instruction []string, guesses map[string]*Guess) {
+	location := guesses[instruction[0]]
+
+	if instruction[2] == "at" {
+		point := toPoint(instruction[3])
+		*location = Guess{X: float64(point.X), Y: float64(point.Y)}
+		return
+	}
+
+	first := guesses[instruction[len(instruction)-1]]
+	second := first
+	offset := Point{}
+
+	if instruction[2] == "between" {
+		second = guesses[instruction[3]]
+	} else {
+		offset = toPoint(instruction[2])
+	}
+
+	differenceX := (first.X+second.X)/2 + float64(offset.X) - location.X
+	differenceY := (first.Y+second.Y)/2 + float64(offset.Y) - location.Y
+
+	for _, guess := range []*Guess{first, second} {
+		guess.X -= differenceX / 3
+		guess.Y -= differenceY / 3
+	}
+
+	location.X += differenceX * 2 / 3
+	location.Y += differenceY * 2 / 3
+}
+
+func findBarrel(instructions [][]string) Point {
+	guesses := map[string]*Guess{barrel: {}}
+	for _, instruction := range instructions {
+		guesses[instruction[0]] = &Guess{}
+
+		if instruction[2] != "at" {
+			guesses[instruction[len(instruction)-1]] = &Guess{}
+		}
+		if instruction[2] == "between" {
+			guesses[instruction[3]] = &Guess{}
+		}
+	}
+
+	for range maxPasses {
+		for _, instruction := range instructions {
+			adjustGuesses(instruction, guesses)
+		}
+	}
+
+	location := guesses[barrel]
+	return Point{X: int(math.Round(location.X)), Y: int(math.Round(location.Y))}
+}
+
 func main() {
 	instructions := getInstructionsFromFile("data")
-	location := findTarget(instructions)
+	shovelLocation := findTarget(instructions)
+	barrelLocation := findBarrel(instructions)
 
-	fmt.Printf("%d,%d\n", location.X, location.Y)
+	fmt.Printf("%d,%d\n", shovelLocation.X, shovelLocation.Y) // Task One
+	fmt.Printf("%d,%d\n", barrelLocation.X, barrelLocation.Y) // Task Two
 }
