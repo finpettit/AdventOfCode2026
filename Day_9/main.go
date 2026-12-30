@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -33,6 +34,8 @@ var connections = map[rune]string{
 	'L': "up right",
 	'J': "up left",
 }
+
+type ShapeCheck func(board [][]string, row, column int, shape rune) bool
 
 var printTimes = map[rune]int{'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
 
@@ -85,10 +88,10 @@ func isPossible(board [][]string, row, column int, shape rune) bool {
 	return true
 }
 
-func getPossibleShapes(board [][]string, row, column int) string {
+func getPossibleShapes(board [][]string, row, column int, check ShapeCheck) string {
 	possible := ""
 	for _, shape := range board[row][column] {
-		if isPossible(board, row, column, shape) {
+		if check(board, row, column, shape) {
 			possible += string(shape)
 		}
 	}
@@ -96,7 +99,7 @@ func getPossibleShapes(board [][]string, row, column int) string {
 	return possible
 }
 
-func updateBoard(board [][]string) bool {
+func updateBoard(board [][]string, check ShapeCheck) bool {
 	changed := false
 
 	for row := range board {
@@ -105,7 +108,7 @@ func updateBoard(board [][]string) bool {
 				continue
 			}
 
-			board[row][column] = getPossibleShapes(board, row, column)
+			board[row][column] = getPossibleShapes(board, row, column, check)
 			if board[row][column] != shapes {
 				changed = true
 			}
@@ -115,10 +118,10 @@ func updateBoard(board [][]string) bool {
 	return changed
 }
 
-func deduceShapes(board [][]string) {
+func deduceShapes(board [][]string, check ShapeCheck) {
 	changed := true
 	for changed {
-		changed = updateBoard(board)
+		changed = updateBoard(board, check)
 	}
 }
 
@@ -138,9 +141,73 @@ func calculatePrintTime(board [][]string) int {
 	return total
 }
 
+func getLoopLength(board [][]string, startRow, startColumn int) int {
+	row, column := startRow, startColumn
+	previousSide := ""
+	length := 0
+
+	for len(board[row][column]) == 1 {
+		shape := rune(board[row][column][0])
+
+		for _, direction := range directions {
+			if direction.Side != previousSide && strings.Contains(connections[shape], direction.Side) {
+				row += direction.Row
+				column += direction.Column
+				previousSide = direction.Opposite
+				break
+			}
+		}
+
+		length++
+		if row == startRow && column == startColumn {
+			return length
+		}
+	}
+
+	return 0
+}
+
+// A board is broken if a tile has no shapes left, or if a loop leaves out some of the traces
+func isBroken(board [][]string, row, column int) bool {
+	traces := 0
+	for _, tiles := range board {
+		if slices.Contains(tiles, "") {
+			return true
+		}
+
+		for _, shapes := range tiles {
+			if shapes != obstruction {
+				traces++
+			}
+		}
+	}
+
+	length := getLoopLength(board, row, column)
+	return length > 0 && length < traces
+}
+
+func tryShape(board [][]string, row, column int, shape rune) bool {
+	if !isPossible(board, row, column, shape) {
+		return false
+	}
+
+	var attempt [][]string
+	for _, tiles := range board {
+		attempt = append(attempt, slices.Clone(tiles))
+	}
+
+	attempt[row][column] = string(shape)
+	deduceShapes(attempt, isPossible)
+
+	return !isBroken(attempt, row, column)
+}
+
 func main() {
 	board := getBoardFromFile("data")
-	deduceShapes(board)
 
-	fmt.Println(calculatePrintTime(board))
+	deduceShapes(board, isPossible)
+	fmt.Println(calculatePrintTime(board)) // Task One
+
+	deduceShapes(board, tryShape)
+	fmt.Println(calculatePrintTime(board)) // Task Two
 }
