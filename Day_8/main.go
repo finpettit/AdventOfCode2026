@@ -9,6 +9,8 @@ import (
 	"strings"
 )
 
+const extraStart = 100000000000000
+
 func toNumber(text string) int {
 	number, err := strconv.Atoi(text)
 	if err != nil {
@@ -45,9 +47,36 @@ func extendSeed(seed string, length int) string {
 	return string(letters)
 }
 
+// Follow a letter back through each place it was copied from, until it is in the seed
+func findLetter(seed string, position int) byte {
+	for position >= len(seed) {
+		step := 1
+		length := len(seed)
+
+		for length+step <= position {
+			length += step
+			step++
+		}
+
+		position = step*2 - 2 - (position - length)
+	}
+
+	return seed[position]
+}
+
+func getPassword(seed string, start, length int) string {
+	var password []byte
+	for index := range length {
+		password = append(password, findLetter(seed, start-1+index))
+	}
+
+	return string(password)
+}
+
 func main() {
 	seed, start, length := getParametersFromFile("data")
 	end := start - 1 + length
 
-	fmt.Println(extendSeed(seed, end)[start-1 : end])
+	fmt.Println(extendSeed(seed, end)[start-1 : end])        // Task One
+	fmt.Println(getPassword(seed, start+extraStart, length)) // Task Two
 }
